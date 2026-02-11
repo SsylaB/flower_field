@@ -1,58 +1,40 @@
 use rand::Rng;
 
-pub fn annotate(garden: [[bool; 5]; 5]) -> [[i16; 5]; 5]{
-    //todo!("\nAnnotate each square of the given garden with the number of flowers that surround said square (blank if there are no surrounding flowers):\n{garden:#?}\n");
-    let rows = garden.len();
-    let cols = garden[0].len();
-    let mut annotated = [[-1; 5]; 5];
-
-    for r in 0..rows {
-        for c in 0..cols {
-            if garden[r][c]{
-                annotated[r][c] = -1;
+pub fn annotate(garden: &[bool], width: usize, height: usize) -> Vec<i16>{
+    let mut annotated = vec![0; width * height];
+    for r in 0..height {
+        for c in 0..width {
+            let idx = r * width + c;
+            if garden[idx] {
+                annotated[idx] = -1; // Mark flower presence
             } else {
                 let mut count = 0;
-
                 for dr in -1..=1 {
                     for dc in -1..=1 {
-                        // skip self
-                        if dr == 0 && dc == 0{
-                            continue;
-                        }
-                        let nr= r as isize + dr;
-                        let nc= c as isize + dc;
-
-                        //bounds check
-                        if nr >= 0 && nr < rows as isize &&
-                            nc >= 0 && nc < cols as isize {
-                            if garden[nr as usize][nc as usize] {count += 1};
+                        if dr == 0 && dc == 0 { continue; }
+                        let nr = r as isize + dr;
+                        let nc = c as isize + dc;
+                        if nr >= 0 && nr < height as isize &&
+                                nc >= 0 && nc < width as isize {
+                                let nidx = (nr as usize) * width + (nc as usize);
+                                if garden[nidx] { count += 1; }
                         }
                     }
                 }
-                annotated[r][c] = count;
-            }
+                annotated[idx] = count;
+            }            
         }
     }
     annotated
 }
 
-pub fn create_garden() -> [[bool; 5]; 5] {
+pub fn create_garden(width: usize, height: usize, safe_idx: usize) -> Vec<bool> {
     let mut rng = rand::thread_rng();
-    let mut flower_field = [[false; 5]; 5];
+    let mut garden = vec![false; width * height];
 
-    for r in 0..flower_field.len() {
-        for c in 0..flower_field[r].len() {
-            flower_field[r][c] = rng.gen_bool(0.2);
-        }
+    for i in 0..garden.len() {
+        if i == safe_idx { continue }
+        garden[i]=rng.gen_bool(0.15); 
     }
-
-    flower_field
-}
-
-pub fn show_state(cell : bool) -> &'static str {
-    if cell {
-        "🌸" // There is a flower in there
-    } else {
-        "X"
-    }
+    garden
 }
