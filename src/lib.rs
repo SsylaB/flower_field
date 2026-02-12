@@ -31,10 +31,14 @@ pub fn annotate(garden: &[bool], width: usize, height: usize) -> Vec<i16>{
 pub fn create_garden(width: usize, height: usize, safe_idx: usize) -> Vec<bool> {
     let mut rng = rand::thread_rng();
     let mut garden = vec![false; width * height];
-
+    let safe_zone = [safe_idx, safe_idx + 1, safe_idx -1,
+        safe_idx + width, safe_idx + width -1, safe_idx + width + 1,
+        safe_idx - width, safe_idx - width -1, safe_idx - width + 1,];
     for i in 0..garden.len() {
-        if i == safe_idx { continue }
-        garden[i]=rng.gen_bool(0.15); 
+        garden[i]=rng.gen_bool(0.2);
+    }
+    for i in safe_zone.iter() {
+        garden[*i] = false;
     }
     garden
 }

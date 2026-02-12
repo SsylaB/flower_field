@@ -45,26 +45,42 @@ impl FlowerFieldApp {
     fn reveal_cell(&mut self, r : usize, c : usize) {
         let idx = r * self.width + c;
         if self.show_field[idx] { return; }
-        
+
         self.show_field[idx] = true;
         if self.neighbors[idx] == 0 && !self.flower_presence[idx] && !self.first_click {
             for dr in -1..=1 {
                 for dc in -1..=1 {
-                    let nr= r as isize + dr;
-                    let nc= c as isize + dc;
+                    let nr = r as isize + dr;
+                    let nc = c as isize + dc;
                     if nr >= 0 && nr < self.height as isize &&
-                            nc >= 0 && nc < self.width as isize {
-                            self.reveal_cell(nr as usize, nc as usize);
+                        nc >= 0 && nc < self.width as isize {
+                        self.reveal_cell(nr as usize, nc as usize);
+                    }
                 }
             }
         }
     }
+    fn get_heatmap_color(&self, neighbors: i16) -> egui::Color32 {
+        let hex = match neighbors {
+            -1 => "#caa6b3", // Flower
+            0 => "#858585", //#644d4d
+            1 => "#b0d8a8",
+            2 => "#91af79",
+            3 => "#ccaa65",
+            4 => "#a84e31",
+            5 => "#b03f3b",
+            _ => "#b4466d",
+        };
+
+        // from_hex returns a Result, so we use unwrap_or to provide a fallback color
+        egui::Color32::from_hex(hex).unwrap_or(egui::Color32::WHITE)
+    }
 }
-}
+
 
 impl Default for FlowerFieldApp {
     fn default() -> Self {
-        Self::new(10,10)
+        Self::new(20,15)
     }
 }
 
@@ -73,64 +89,39 @@ impl eframe::App for FlowerFieldApp {
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.heading("Flower Field Game");
             ui.add_space(20.0);
+            egui::Grid::new("neighbor_grid")
+                .spacing([5.0, 5.0])
+                .show(ui, |ui| {
+                    // TODO : summarize showing info into one function
+                    for r in 0..self.height {
+                        for c in 0..self.width {
+                            let idx = r * self.width + c;
+                            let is_revealed = self.show_field[idx];
+                            let label = if is_revealed {
+                                if self.flower_presence[idx] { "🌸".to_string() }
+                                else { self.neighbors[idx].to_string() }
+                            } else {
+                                " ".to_string()
+                            };
+                            let btn_color = if is_revealed {
+                                self.get_heatmap_color(self.neighbors[idx])
+                            } else {
+                                egui::Color32::from_gray(60) // Dark gray for hidden cells
+                            };
 
-            // Create a grid layout
-            ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.heading("Flower Field");
-                    ui.add_space(18.0);
-                    egui::Grid::new("flower_grid")
-                        .spacing([5.0, 5.0])
-                        .show(ui, |ui| {
-                            for r in 0..self.height {
-                                for c in 0..self.width {
-                                    let idx = r * self.width + c;
-                                    // Determine label based on state
-                                    let flower_present = self.flower_presence[idx];
-                                    let is_revealed = self.show_field[idx];
+                            let text = egui::RichText::new(label)
+                                .color(egui::Color32::BLACK)
+                                .strong();
 
-                                    let label = if is_revealed { 
-                                        if flower_present { "🌸".to_string() } else { "X".to_string() }
-                                    } else { 
-                                        " ".to_string()
-                                    };
+                            let btn = egui::Button::new(text).min_size([40.0, 40.0].into()).fill(btn_color);
 
-                                    // If button is clicked, toggle the flower
-                                    if ui.add(egui::Button::new(label).min_size([40.0, 40.0].into())).clicked() {
-                                        self.handle_click(r,c);
-                                    }
-                                }
-                                ui.end_row();
+                            if ui.add(btn).clicked() {
+                                self.handle_click(r, c);
                             }
-                        });
+                        }
+                        ui.end_row();
+                    }
                 });
-                ui.add_space(30.0);
-                ui.vertical(|ui| {
-                    ui.heading("Neighbor Field");
-                    ui.add_space(18.0);
-                    egui::Grid::new("neighbor_grid")
-                        .spacing([5.0, 5.0])
-                        .show(ui, |ui| {
-                            // TODO : summarize showing info into one function
-                            for r in 0..self.height {
-                                for c in 0..self.width {
-                                    let idx = r * self.width + c;
-                                    let neighbor = self.neighbors[idx];
-                                    let label = if self.show_field[idx] {
-                                        neighbor.to_string()
-                                    } else {
-                                        " ".to_string()
-                                    };
-
-                                    if ui.add(egui::Button::new(label).min_size([40.0, 40.0].into())).clicked() {
-                                        self.handle_click(r,c);
-                                    }
-                                }
-                                ui.end_row();
-                            }
-                        });
-                });
-            });
 
             // Controls at bottom
             ui.add_space(20.0);
@@ -140,7 +131,8 @@ impl eframe::App for FlowerFieldApp {
                 }
                 if ui.button("Reveal All").clicked() {
                     self.show_field = vec![true; self.width * self.height];
-            }});
+                }
+            });
         });
     }
 }
