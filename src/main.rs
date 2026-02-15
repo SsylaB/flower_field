@@ -17,7 +17,13 @@ struct FlowerFieldApp {
     show_field: Vec<bool>,
     flower_presence : Vec<bool>,
     neighbors: Vec<i16>,
+    marked: Vec<bool>,
     first_click:bool, //track initial explosion
+}
+
+enum ClickKind {
+    Reveal,
+    Mark,
 }
 
 impl FlowerFieldApp {
@@ -29,10 +35,11 @@ impl FlowerFieldApp {
             show_field:vec![false; size],
             flower_presence: vec![false; size],
             neighbors: vec![0; size],
+            marked:vec![false; size],
             first_click : true,
         }
     }
-    fn handle_click(&mut self, r : usize, c : usize) {
+    fn handle_click(&mut self, r : usize, c : usize, kind : Option<ClickKind>) {
         let idx = r * self.width + c;
 
         if self.first_click {
@@ -40,7 +47,11 @@ impl FlowerFieldApp {
             self.neighbors = annotate(&self.flower_presence, self.width, self.height);
             self.first_click = false;
         }
-        self.reveal_cell(r,c);
+
+        match kind.unwrap_or(ClickKind::Reveal) {
+            ClickKind::Reveal => self.reveal_cell(r, c),
+            ClickKind::Mark => self.marked[idx] = !self.marked[idx],
+        }
     }
     fn reveal_cell(&mut self, r : usize, c : usize) {
         let idx = r * self.width + c;
@@ -62,6 +73,7 @@ impl FlowerFieldApp {
     }
     fn get_heatmap_color(&self, neighbors: i16) -> egui::Color32 {
         let hex = match neighbors {
+            -2 => "#9663a6", // Marked
             -1 => "#caa6b3", // Flower
             0 => "#858585", //#644d4d
             1 => "#b0d8a8",
@@ -97,14 +109,19 @@ impl eframe::App for FlowerFieldApp {
                         for c in 0..self.width {
                             let idx = r * self.width + c;
                             let is_revealed = self.show_field[idx];
+                            let is_marked = self.marked[idx];
                             let label = if is_revealed {
                                 if self.flower_presence[idx] { "🌸".to_string() }
                                 else { self.neighbors[idx].to_string() }
+                            } else if is_marked {
+                                "🌸".to_string()
                             } else {
                                 " ".to_string()
                             };
                             let btn_color = if is_revealed {
                                 self.get_heatmap_color(self.neighbors[idx])
+                            } else if is_marked {
+                                self.get_heatmap_color(-2)
                             } else {
                                 egui::Color32::from_gray(60) // Dark gray for hidden cells
                             };
@@ -115,9 +132,19 @@ impl eframe::App for FlowerFieldApp {
 
                             let btn = egui::Button::new(text).min_size([40.0, 40.0].into()).fill(btn_color);
 
-                            if ui.add(btn).clicked() {
-                                self.handle_click(r, c);
+                            let response = ui.add(btn);
+                            if response.clicked() {
+                                println!("Clicked!");
+                                if !self.marked[idx] {
+                                    self.handle_click(r, c, Some(ClickKind::Reveal));
+                                }
+                            } else if response.secondary_clicked() {
+                                println!("Secondary Clicked!");
+                                if !self.show_field[idx] {
+                                    self.handle_click(r, c, Some(ClickKind::Mark))
+                                }
                             }
+
                         }
                         ui.end_row();
                     }
