@@ -1,5 +1,8 @@
 use flower_field::{annotate, create_garden, get_neighbors};
 
+const WIDTH : usize = 15;
+const HEIGHT: usize = 10;
+
 const COLOR_MARKED: egui::Color32 = egui::Color32::from_rgb(150, 99, 166);   // #9663a6
 const COLOR_FLOWER: egui::Color32 = egui::Color32::from_rgb(202, 166, 179);   // #caa6b3
 const COLOR_ZERO: egui::Color32   = egui::Color32::from_rgb(133, 133, 133);   // #858585
@@ -19,6 +22,7 @@ pub struct FlowerFieldApp {
     pub neighbors: Vec<i16>,
     pub marked: Vec<bool>,
     pub first_click:bool, //track initial explosion
+    pub state:GameState,
 }
 
 impl FlowerFieldApp {
@@ -32,12 +36,18 @@ impl FlowerFieldApp {
             neighbors: vec![0; size],
             marked:vec![false; size],
             first_click : true,
+            state : GameState::Playing,
         }
     }
     pub fn get_idx(&self, r: usize, c: usize) -> usize {
         r * self.width + c
     }
     pub fn handle_click(&mut self, r : usize, c : usize, kind : Option<ClickKind>) {
+        // ignore all moves if game is over
+        if !matches!(self.state, GameState::Playing) {
+            return;
+        }
+
         let idx = self.get_idx(r, c);
 
         if self.first_click {
@@ -49,7 +59,14 @@ impl FlowerFieldApp {
         match kind.unwrap_or(ClickKind::Reveal) {
             ClickKind::Reveal => {
                 if !self.marked[idx] && !self.show_field[idx] {
-                    self.reveal_cell(r, c)
+                    if self.flower_presence[idx] {
+                        self.state = GameState::Lost;
+                        self.marked.fill(false);
+                        self.show_field.fill(true);
+                    } else {
+                        self.reveal_cell(r, c);
+                        self.check_victory();
+                    }
                 }
             }
             ClickKind::Mark => {
@@ -69,6 +86,16 @@ impl FlowerFieldApp {
                 // Reveal all neighbors because no flower around
                 self.reveal_cell(nr, nc);
             }
+        }
+    }
+    fn check_victory(&mut self) {
+        // A win happens when every cell that IS NOT a flower IS revealed.
+        let won = self.flower_presence.iter().enumerate().all(|(i, &is_flower)| {
+            is_flower || self.show_field[i]
+        });
+
+        if won {
+            self.state = GameState::Won;
         }
     }
     pub fn get_cell_color(&self, idx : usize) -> egui::Color32 {
@@ -107,11 +134,17 @@ impl FlowerFieldApp {
 
 impl Default for FlowerFieldApp {
     fn default() -> Self {
-        Self::new(20,15)
+        Self::new(WIDTH,HEIGHT)
     }
 }
 
 pub enum ClickKind {
     Reveal,
     Mark,
+}
+
+pub enum GameState {
+    Playing,
+    Won,
+    Lost,
 }

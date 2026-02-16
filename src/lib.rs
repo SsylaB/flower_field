@@ -1,5 +1,5 @@
 use rand::Rng;
-
+const PERCENT_FLOWER : f64 = 0.2;
 
 pub fn get_neighbors(r: usize, c: usize, width: usize, height: usize) -> impl Iterator<Item = (usize, usize)> {
     let r = r as isize;
@@ -47,7 +47,7 @@ pub fn create_garden(width: usize, height: usize, safe_idx: usize) -> Vec<bool> 
     let size = width * height;
 
     let mut garden : Vec<bool> = (0..size)
-        .map(|_| rng.gen_bool(0.2))
+        .map(|_| rng.gen_bool(PERCENT_FLOWER))
         .collect();
 
     // 1D to 2D coord

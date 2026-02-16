@@ -5,7 +5,7 @@ use field_model::*;
 fn main() -> eframe::Result<()> {
     let native_options = eframe::NativeOptions::default();
     eframe::run_native(
-        "Flower sweeper",
+        "Flower Sweeper",
         native_options,
         Box::new(|_|
             Box::new(FlowerFieldApp::default())))
@@ -14,9 +14,12 @@ fn main() -> eframe::Result<()> {
 impl eframe::App for FlowerFieldApp {
     fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         egui::CentralPanel::default().show(ctx, |ui| {
-            ui.heading("Flower Sweeper");
-            ui.add_space(20.0);
-
+            match self.state {
+                GameState::Playing => ui.heading("Flower Sweeper"),
+                GameState::Won => ui.heading(egui::RichText::new("✨ YOU WON! ✨").color(egui::Color32::GREEN)),
+                GameState::Lost => ui.heading(egui::RichText::new("💥 GAME OVER 💥").color(egui::Color32::RED)),
+            };
+            ui.add_space(10.0);
             self.render_grid(ui);
             ui.add_space(20.0);
             self.render_controls(ui);
@@ -64,6 +67,11 @@ impl FlowerFieldApp {
             if ui.button("Reveal All").clicked() {
                 self.show_field.fill(true);
             }
+            let count = self.flower_presence.iter().filter(|&&is_flower| is_flower).count();
+            ui.label(
+                egui::RichText::new(format!("🌸 Total Flowers: {}", count)).strong()
+            )
+
         });
     }
 }
