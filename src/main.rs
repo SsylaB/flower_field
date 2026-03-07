@@ -67,9 +67,13 @@ impl FlowerFieldApp {
             if ui.button("Reveal All").clicked() {
                 self.show_field.fill(true);
             }
-            let count = self.flower_presence.iter().filter(|&&is_flower| is_flower).count();
+            let flower_count = self.flower_presence.iter().filter(|&&is_flower| is_flower).count();
+            let marked_count = self.marked.iter().filter(|&&is_marked| is_marked).count();
             ui.label(
-                egui::RichText::new(format!("🌸 Total Flowers: {}", count)).strong()
+                egui::RichText::new(format!("🌸 Total Flowers: {}", flower_count)).strong()
+            );
+            ui.label(
+                egui::RichText::new(format!("🌸 Marked flowers: {}", marked_count)).strong()
             )
 
         });
